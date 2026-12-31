@@ -7,7 +7,7 @@ const features = [
   {
     icon: "⚡",
     title: "Edge-Powered Redirects",
-    desc: "Sub-15ms redirects via global edge network. Your links resolve instantly, anywhere in the world.",
+    desc: "Links are cached in Redis and read at the edge, so a cached redirect does not wait for the database.",
   },
   {
     icon: "📊",

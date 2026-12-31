@@ -6,7 +6,7 @@
 
 ### *Shorten Links. Amplify Reach.*
 
-> Create powerful short links in milliseconds. Track every click with real-time analytics. Deployed on the edge for blazing speed.
+> Create powerful short links in seconds. Track every click with real-time analytics. Deployed on the edge for blazing speed.
 
 <br/>
 
@@ -37,7 +37,7 @@ Whether you're a developer, marketer, or creator, Sniplink gives you full contro
 <td width="50%">
 
 ### ⚡ Edge-Powered Redirects
-Sub-15ms redirects via a global edge network. Your links resolve instantly, anywhere in the world — zero latency, zero compromise.
+Links are cached in Redis and read at the edge, so a cached redirect does not wait for the database.
 
 </td>
 <td width="50%">
@@ -148,21 +148,6 @@ URL_Shortener/
 ├── 📄 .env.example       # Environment variable template
 └── 📄 package.json       # Dependencies
 ```
-
-<br/>
-
-## 📊 Performance
-
-<div align="center">
-
-| Metric | Value |
-|--------|-------|
-| 🌍 Avg. Redirect Speed | **< 15ms** |
-| ✅ Uptime | **99.99%** |
-| 📦 Links Supported | **Millions** |
-| 🔒 Privacy | **IP hashed, never stored** |
-
-</div>
 
 <br/>
 

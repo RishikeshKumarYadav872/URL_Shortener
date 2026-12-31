@@ -30,7 +30,7 @@ export default function Hero() {
           transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
         >
           <span className={styles.floatCardUrl}>snip.link/launch</span>
-          <span className={styles.floatCardClicks}>2,847 clicks</span>
+          <span className={styles.floatCardNote}>Custom alias</span>
         </motion.div>
         <motion.div
           className={styles.floatCard}
@@ -39,7 +39,7 @@ export default function Hero() {
           transition={{ duration: 7, repeat: Infinity, ease: "easeInOut", delay: 1 }}
         >
           <span className={styles.floatCardUrl}>snip.link/demo</span>
-          <span className={styles.floatCardClicks}>14,203 clicks</span>
+          <span className={styles.floatCardNote}>QR code ready</span>
         </motion.div>
         <motion.div
           className={styles.floatCard}
@@ -48,7 +48,7 @@ export default function Hero() {
           transition={{ duration: 8, repeat: Infinity, ease: "easeInOut", delay: 2 }}
         >
           <span className={styles.floatCardUrl}>snip.link/pitch</span>
-          <span className={styles.floatCardClicks}>891 clicks</span>
+          <span className={styles.floatCardNote}>Clicks tracked</span>
         </motion.div>
       </motion.div>
 
@@ -81,7 +81,7 @@ export default function Hero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.5 }}
         >
-          Create powerful short links in milliseconds. Track every click
+          Create powerful short links in seconds. Track every click
           with real-time analytics. Deploy on the edge for blazing speed.
         </motion.p>
       </motion.div>
