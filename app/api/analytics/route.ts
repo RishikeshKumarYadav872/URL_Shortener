@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma/client";
 import { Prisma } from "@prisma/client";
+import { auth } from "@/auth";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {
+    const session = await auth();
+    const userId = session?.user?.id;
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { searchParams } = new URL(request.url);
     const urlId = searchParams.get("urlId");
     const range = searchParams.get("range") || "7d";
@@ -18,9 +25,10 @@ export async function GET(request: NextRequest) {
     const days = rangeMap[range] || 7;
     const startDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
 
-    // Build where clause
+    // Only clicks on this user's own links, also when the urlId belongs to someone else
     const conditions: Prisma.ClickWhereInput = {
       clickedAt: { gte: startDate },
+      url: { userId },
     };
     if (urlId) conditions.urlId = urlId;
 
@@ -74,23 +82,15 @@ export async function GET(request: NextRequest) {
         break;
       case "day":
       default:
-        if (urlId) {
-          groupedData = await prisma.$queryRaw`
-            SELECT DATE(TIMEZONE('UTC', "clickedAt")) as date, COUNT(*)::int as clicks
-            FROM "Click"
-            WHERE "urlId" = ${urlId} AND "clickedAt" >= ${startDate}
-            GROUP BY DATE(TIMEZONE('UTC', "clickedAt"))
-            ORDER BY date ASC
-          `;
-        } else {
-          groupedData = await prisma.$queryRaw`
-            SELECT DATE(TIMEZONE('UTC', "clickedAt")) as date, COUNT(*)::int as clicks
-            FROM "Click"
-            WHERE "clickedAt" >= ${startDate}
-            GROUP BY DATE(TIMEZONE('UTC', "clickedAt"))
-            ORDER BY date ASC
-          `;
-        }
+        groupedData = await prisma.$queryRaw`
+          SELECT DATE(TIMEZONE('UTC', c."clickedAt")) as date, COUNT(*)::int as clicks
+          FROM "Click" c
+          JOIN "Url" u ON u."id" = c."urlId"
+          WHERE u."userId" = ${userId} AND c."clickedAt" >= ${startDate}
+          ${urlId ? Prisma.sql`AND c."urlId" = ${urlId}` : Prisma.empty}
+          GROUP BY DATE(TIMEZONE('UTC', c."clickedAt"))
+          ORDER BY date ASC
+        `;
         break;
     }
 
