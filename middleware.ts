@@ -1,4 +1,5 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextFetchEvent, NextRequest, NextResponse } from "next/server";
+import { recordClick } from "@/lib/analytics/record-click";
 import { getCachedUrl, type CachedUrl } from "@/lib/redis/url-cache";
 
 export const config = {
@@ -18,7 +19,7 @@ export const config = {
 // Known app routes to skip
 const APP_ROUTES = new Set(["", "/"]);
 
-export default async function middleware(request: NextRequest) {
+export default async function middleware(request: NextRequest, event: NextFetchEvent) {
   const pathname = request.nextUrl.pathname;
 
   // Skip root path (marketing page)
@@ -40,20 +41,14 @@ export default async function middleware(request: NextRequest) {
   }
 
   // Try Redis cache first (fast path)
-  const cached = await getCachedUrl(slug, request.headers.get("host") || undefined);
+  const cached = await getCachedUrl(slug);
 
   if (cached) {
     const result = cachedUrlToResolved(cached);
 
     if (result.status === "found") {
-      // Fire-and-forget click recording via waitUntil
-      const clickPromise = recordClickFromEdge(cached.id, request);
-
-      // Use waitUntil if available (Vercel edge)
-      const ctx = (globalThis as Record<string, unknown>);
-      if (typeof ctx.waitUntil === "function") {
-        (ctx.waitUntil as (p: Promise<unknown>) => void)(clickPromise);
-      }
+      // The visitor does not wait for this, but the server stays alive until it is saved
+      event.waitUntil(recordClick({ urlId: cached.id, request }));
 
       return NextResponse.redirect(result.url.destination, 307);
     }
@@ -71,29 +66,6 @@ export default async function middleware(request: NextRequest) {
   const rewriteUrl = request.nextUrl.clone();
   rewriteUrl.pathname = `/api/${slug}`;
   return NextResponse.rewrite(rewriteUrl);
-}
-
-async function recordClickFromEdge(urlId: string, request: NextRequest): Promise<void> {
-  const appUrl = request.nextUrl.origin;
-  try {
-    await fetch(`${appUrl}/api/internal/click`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-internal-secret": process.env.INTERNAL_CLICK_SECRET || "",
-      },
-      body: JSON.stringify({
-        urlId,
-        referer: request.headers.get("referer") || null,
-        country: request.headers.get("x-vercel-ip-country") || null,
-        city: request.headers.get("x-vercel-ip-city") || null,
-        userAgent: request.headers.get("user-agent") || null,
-        ip: request.headers.get("x-forwarded-for")?.split(",")[0] || null,
-      }),
-    });
-  } catch {
-    // Non-blocking, swallow errors
-  }
 }
 
 type ResolveResult =

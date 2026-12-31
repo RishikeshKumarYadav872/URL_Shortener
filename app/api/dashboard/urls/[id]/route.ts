@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import prisma from "@/lib/prisma/client";
-import { redis } from "@/lib/redis/client";
+import { invalidateCachedUrl } from "@/lib/redis/url-cache";
 
 export const runtime = "nodejs";
 
@@ -42,14 +42,8 @@ export async function PATCH(
       data: { isActive },
     });
 
-    // Invalidate cache if Redis is configured
-    if (redis) {
-      try {
-        await redis.del(`url:${url.slug}`);
-      } catch (cacheError) {
-        console.error("Failed to invalidate cache:", cacheError);
-      }
-    }
+    // Otherwise a link that was switched off keeps working until the cache expires
+    await invalidateCachedUrl(url.slug);
 
     return NextResponse.json(updatedUrl);
   } catch (error) {
